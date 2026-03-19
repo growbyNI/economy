@@ -1,0 +1,669 @@
+<!DO<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title> ĀRTHIK · real‑time india economy (time‑based)</title>
+  <!-- fonts & icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- firebase SDK (only used once) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0b0e16;
+      background-attachment: fixed;
+      font-family: 'Inter', sans-serif;
+      color: #f0f4fe;
+      min-height: 100vh;
+      padding: 1.2rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* floating particles background */
+    .particles {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+    .particle {
+      position: absolute;
+      width: 4px; height: 4px;
+      background: rgba(255, 200, 100, 0.2);
+      border-radius: 50%;
+      animation: float 20s infinite linear;
+    }
+    @keyframes float {
+      0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100vh) translateX(20px); opacity: 0; }
+    }
+
+    .dashboard {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* glassmorphism core */
+    .glass {
+      background: rgba(10, 22, 38, 0.4);
+      backdrop-filter: blur(14px) saturate(200%);
+      -webkit-backdrop-filter: blur(14px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      border-radius: 2.2rem;
+      box-shadow: 0 25px 50px -12px #00000080, inset 0 1px 2px rgba(255,255,255,0.02);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .glass:hover {
+      border-color: rgba(255, 215, 0, 0.2);
+      transform: translateY(-4px);
+    }
+
+    /* header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+    .logo h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff, #ffdb8e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-panel {
+      display: flex;
+      gap: 1.2rem;
+      align-items: center;
+    }
+    .format-switch, .theme-switch {
+      background: #1a2635;
+      border-radius: 40px;
+      padding: 0.3rem;
+      border: 1px solid #2e3f54;
+      display: flex;
+    }
+    .format-btn, .theme-btn {
+      background: transparent;
+      border: none;
+      color: #9ab2d0;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .format-btn.active, .theme-btn.active {
+      background: #2c4058;
+      color: white;
+    }
+    .sys-badge {
+      background: #1e3347;
+      border-radius: 40px;
+      padding: 0.5rem 1.5rem;
+      font-size: 0.8rem;
+      border: 1px solid #3c5a7a;
+    }
+
+    /* hero section */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+    .hero-card {
+      grid-column: span 2;
+      padding: 2rem 2.5rem;
+      background: linear-gradient(150deg, rgba(10, 30, 48, 0.7), rgba(0, 8, 18, 0.9));
+    }
+    .hero-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #acc5e8;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero-value {
+      font-size: 6rem;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(145deg, #fff4dd, #ffeeb0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+    }
+    .hero-meta {
+      display: flex;
+      gap: 2.5rem;
+      flex-wrap: wrap;
+    }
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .meta-label {
+      color: #8fa9cc;
+      font-size: 0.8rem;
+    }
+    .meta-number {
+      font-size: 2rem;
+      font-weight: 600;
+      color: white;
+    }
+
+    /* stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      padding: 1.5rem;
+    }
+    .stat-title {
+      color: #b1c9ed;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+    .stat-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(145deg, #f0f5ff, #badaff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    .trend {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.9rem;
+    }
+    .trend.up { color: #80e0a0; }
+    .trend.down { color: #ff8f7a; }
+
+    /* charts row */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .chart-card {
+      padding: 1.5rem;
+    }
+    .chart-container {
+      height: 200px;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    /* tooltip */
+    [data-tooltip] {
+      position: relative;
+      cursor: help;
+    }
+    [data-tooltip]:before {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e3347;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      white-space: nowrap;
+      display: none;
+      box-shadow: 0 5px 15px black;
+      border: 1px solid #3e5f80;
+    }
+    [data-tooltip]:hover:before { display: block; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      color: #6e8bb0;
+      font-size: 0.8rem;
+      padding: 1rem 0;
+    }
+
+    /* loading overlay */
+    .loading-overlay {
+      position: fixed;
+      top:0; left:0; width:100%; height:100%;
+      background: #0a0e16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      transition: opacity 0.6s;
+    }
+    .spinner {
+      width: 60px; height: 60px;
+      border: 4px solid rgba(255,255,255,0.05);
+      border-top: 4px solid #ffd966;
+      border-radius: 50%;
+      animation: spin 1s infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 1100px) {
+      .hero-grid { grid-template-columns: 1fr 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .hero-value { font-size: 3.5rem; }
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    /* light theme (toggle) */
+    body.light {
+      background: #eef3f9;
+      color: #112233;
+    }
+    body.light .glass {
+      background: rgba(255, 255, 255, 0.4);
+      border-color: rgba(0,0,0,0.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+  <div class="loading-overlay" id="loading"><div class="spinner"></div></div>
+
+  <div class="dashboard">
+    <!-- header -->
+    <div class="header">
+      <div class="logo">
+        <h1><i class="fas fa-chart-line"></i> ARTHIK · INDIA</h1>
+      </div>
+      <div class="status-panel">
+        <div class="format-switch" id="formatGroup">
+          <button class="format-btn active" data-format="crore">Cr</button>
+          <button class="format-btn" data-format="million">Mn</button>
+          <button class="format-btn" data-format="billion">Bn</button>
+        </div>
+        <div class="theme-switch" id="themeGroup">
+          <button class="theme-btn active" data-theme="dark"><i class="fas fa-moon"></i></button>
+          <button class="theme-btn" data-theme="light"><i class="fas fa-sun"></i></button>
+        </div>
+        <span class="sys-badge" id="freshness"><i class="fas fa-database"></i> base: <span id="baseTimeLabel">--</span></span>
+      </div>
+    </div>
+
+    <!-- HERO: total money -->
+    <div class="hero-grid">
+      <div class="glass hero-card">
+        <div class="hero-label" data-tooltip="₹6900 Cr/day increase"><i class="fas fa-indian-rupee-sign"></i> TOTAL MONEY SUPPLY (M3)</div>
+        <div class="hero-value" id="totalMoney">₹ --</div>
+        <div class="hero-meta">
+          <div class="meta-item"><span class="meta-label">today added</span><span class="meta-number" id="todayAdded">₹0</span></div>
+          <div class="meta-item"><span class="meta-label">per second</span><span class="meta-number" id="perSecond">₹0</span></div>
+          <div class="meta-item"><span class="meta-label">last base</span><span class="meta-number" id="baseTimestamp">--</span></div>
+        </div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-title" data-tooltip="money per citizen"><i class="fas fa-user"></i> MONEY PER PERSON</div>
+        <div class="stat-value" id="moneyPerCapita">₹ --</div>
+        <div class="trend up"><i class="fas fa-arrow-up"></i> +0.3% daily</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-title" data-tooltip="estimated"><i class="fas fa-chart-pie"></i> GDP NOMINAL</div>
+        <div class="stat-value" id="gdpEstimate">--</div>
+        <div class="trend up"><i class="fas fa-arrow-up"></i> +6.2%</div>
+      </div>
+    </div>
+
+    <!-- stats row -->
+    <div class="stats-grid">
+      <div class="glass stat-card">
+        <div class="stat-title"><i class="fas fa-users"></i> POPULATION</div>
+        <div class="stat-value" id="population">--</div>
+        <div class="trend up"><i class="fas fa-arrow-up"></i> +1 / 1.2s</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-title"><i class="fas fa-percent"></i> INFLATION</div>
+        <div class="stat-value" id="inflation">5.2%</div>
+        <div class="trend up" id="inflationTrend"><i class="fas fa-arrow-up"></i> +0.1%</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-title"><i class="fas fa-coins"></i> NATIONAL DEBT</div>
+        <div class="stat-value" id="nationalDebt">--</div>
+        <div class="trend down"><i class="fas fa-arrow-down"></i> -0.2%</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-title"><i class="fas fa-gauge-high"></i> GROWTH RATE</div>
+        <div class="stat-value" id="growthRate">6.8%</div>
+        <div class="trend up"><i class="fas fa-arrow-up"></i> +0.1%</div>
+      </div>
+    </div>
+
+    <!-- charts -->
+    <div class="charts-row">
+      <div class="glass chart-card">
+        <div class="stat-title">📈 MONEY GROWTH (last 20 points)</div>
+        <div class="chart-container"><canvas id="moneyChart"></canvas></div>
+      </div>
+      <div class="glass chart-card">
+        <div class="stat-title">📊 INFLATION TREND</div>
+        <div class="chart-container"><canvas id="inflationChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- footer -->
+    <div class="footer">
+      <span><i class="far fa-clock"></i> live · time-based calculation · no continuous writes</span>
+      <span><i class="fas fa-sync" id="liveIndicator"></i> updating every second</span>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- FIREBASE (ONLY ONE READ) ----------
+      const firebaseConfig = {
+        apiKey: "AIzaSyD4UkoyYFD8EEt1BN83as0O_x6XM2RohTg",
+        authDomain: "mediause-1dff5.firebaseapp.com",
+        databaseURL: "https://mediause-1dff5-default-rtdb.firebaseio.com",
+        projectId: "mediause-1dff5",
+        storageBucket: "mediause-1dff5.firebasestorage.app",
+        messagingSenderId: "901603006257",
+        appId: "1:901603006257:web:ebb81bf788b0ca5380c210"
+      };
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.database();
+
+      // ---------- BASE PARAMS (will be set from firebase) ----------
+      let BASE_MONEY = 240_000_000_000_000;          // 240 lakh crore (fallback)
+      let BASE_POPULATION = 1_473_193_393;           // fallback
+      let BASE_INFLATION = 5.2;
+      let BASE_TIMESTAMP = Date.now();                // when data was fetched
+      let START_TIME = Date.now();                     // for per-second calculation
+
+      // growth rates
+      const DAILY_INCR_CR = 6900;
+      const PER_SEC_MONEY = (DAILY_INCR_CR * 1e7) / 86400;      // ₹798,611 / sec
+      const POP_PER_SEC = 0.85;                                  // ~ +1 per 1.18 sec
+      const INFLATION_VOLATILITY = 0.00002;                       // tiny per-second drift
+
+      // DOM elements
+      const totalMoneyEl = document.getElementById('totalMoney');
+      const todayAddedEl = document.getElementById('todayAdded');
+      const perSecondEl = document.getElementById('perSecond');
+      const baseTimestampEl = document.getElementById('baseTimestamp');
+      const moneyPerCapitaEl = document.getElementById('moneyPerCapita');
+      const gdpEstimateEl = document.getElementById('gdpEstimate');
+      const populationEl = document.getElementById('population');
+      const inflationEl = document.getElementById('inflation');
+      const nationalDebtEl = document.getElementById('nationalDebt');
+      const growthRateEl = document.getElementById('growthRate');
+      const freshnessEl = document.getElementById('baseTimeLabel');
+      const inflationTrend = document.getElementById('inflationTrend');
+
+      // format toggle
+      let currentFormat = 'crore';
+
+      // charts
+      let moneyChart, inflationChart;
+      let moneyHistory = [];
+      let inflationHistory = [];
+
+      // ---------- FETCH FROM FIREBASE (ONCE) ----------
+      db.ref('economy').once('value').then((snap) => {
+        const data = snap.val();
+        if (data) {
+          // use actual values from firebase (fields may vary, we adapt)
+          if (data.totalMoney) BASE_MONEY = data.totalMoney;
+          else if (data.baseMoney) BASE_MONEY = data.baseMoney;
+          
+          if (data.population) BASE_POPULATION = data.population;
+          else if (data.populationBase) BASE_POPULATION = data.populationBase;
+          
+          if (data.inflation) BASE_INFLATION = data.inflation;
+          
+          if (data.startTime) BASE_TIMESTAMP = data.startTime;
+          else if (data.lastTimestamp) BASE_TIMESTAMP = data.lastTimestamp;
+          else BASE_TIMESTAMP = Date.now();
+        }
+        START_TIME = Date.now();
+        baseTimestampEl.innerText = new Date(BASE_TIMESTAMP).toLocaleTimeString();
+        freshnessEl.innerText = new Date(BASE_TIMESTAMP).toLocaleTimeString();
+
+        // preload history with initial values
+        for (let i=0; i<20; i++) {
+          moneyHistory.push(BASE_MONEY + i * PER_SEC_MONEY * 60); // sim
+          inflationHistory.push(BASE_INFLATION + (Math.random()*0.2-0.1));
+        }
+        initCharts();
+        hideLoading();
+      }).catch(err => {
+        console.warn("Firebase read failed, using fallback", err);
+        START_TIME = Date.now();
+        baseTimestampEl.innerText = new Date().toLocaleTimeString();
+        freshnessEl.innerText = 'local fallback';
+        for (let i=0; i<20; i++) {
+          moneyHistory.push(BASE_MONEY + i * PER_SEC_MONEY * 30);
+          inflationHistory.push(BASE_INFLATION + (Math.random()*0.2-0.1));
+        }
+        initCharts();
+        hideLoading();
+      });
+
+      function hideLoading() {
+        document.getElementById('loading').classList.add('hidden');
+        setTimeout(() => document.getElementById('loading').style.display = 'none', 600);
+      }
+
+      // ---------- TIME-BASED CALCULATION ENGINE ----------
+      function calculateCurrentMoney() {
+        const elapsedSeconds = (Date.now() - START_TIME) / 1000;
+        return BASE_MONEY + (elapsedSeconds * PER_SEC_MONEY);
+      }
+
+      function calculateCurrentPopulation() {
+        const elapsedSeconds = (Date.now() - START_TIME) / 1000;
+        return BASE_POPULATION + Math.floor(elapsedSeconds * POP_PER_SEC);
+      }
+
+      function calculateCurrentInflation() {
+        // tiny random walk based on elapsed seconds
+        const elapsed = (Date.now() - START_TIME) / 1000;
+        const drift = Math.sin(elapsed * 0.01) * 0.05 + (Math.random() * 0.02 - 0.01);
+        return Math.max(3.5, Math.min(7.5, BASE_INFLATION + drift));
+      }
+
+      // national debt = money * 0.6 (dummy)
+      function calculateNationalDebt() { return calculateCurrentMoney() * 0.6; }
+      function calculateGDP() { return calculateCurrentMoney() * 1.2; }
+
+      // ---------- FORMATTERS ----------
+      function formatMoney(value) {
+        if (currentFormat === 'crore') {
+          return '₹ ' + (value / 1e7).toLocaleString('en-IN', {maximumFractionDigits:2}) + ' Cr';
+        } else if (currentFormat === 'million') {
+          return '₹ ' + (value / 1e6).toLocaleString('en-IN', {maximumFractionDigits:2}) + ' M';
+        } else {
+          return '₹ ' + (value / 1e9).toLocaleString('en-IN', {maximumFractionDigits:2}) + ' Bn';
+        }
+      }
+
+      function formatLargeNumber(num) {
+        if (!num) return '--';
+        return num.toLocaleString('en-IN', {maximumFractionDigits:0});
+      }
+
+      // ---------- UPDATE UI (every second via requestAnimationFrame) ----------
+      let lastUpdate = 0;
+      function updateDisplay() {
+        const now = Date.now();
+        const money = calculateCurrentMoney();
+        const pop = calculateCurrentPopulation();
+        const infl = calculateCurrentInflation();
+        const debt = calculateNationalDebt();
+        const gdp = calculateGDP();
+        const perCapita = money / pop;
+
+        // main money
+        totalMoneyEl.innerText = formatMoney(money);
+
+        // today's addition (from midnight)
+        const msSinceMidnight = now - new Date().setHours(0,0,0,0);
+        const todayAdd = (msSinceMidnight / 1000) * PER_SEC_MONEY;
+        todayAddedEl.innerText = formatMoney(todayAdd);
+        perSecondEl.innerText = '₹ ' + Math.round(PER_SEC_MONEY).toLocaleString('en-IN') + '/s';
+
+        // population
+        populationEl.innerText = formatLargeNumber(pop) + ' (' + (pop/1e7).toFixed(2) + ' Cr)';
+
+        // inflation
+        inflationEl.innerText = infl.toFixed(2) + '%';
+        const trendDir = infl > BASE_INFLATION ? 'up' : 'down';
+        inflationTrend.className = 'trend ' + trendDir;
+        inflationTrend.innerHTML = `<i class="fas fa-arrow-${trendDir}"></i> ${Math.abs(infl-BASE_INFLATION).toFixed(2)}%`;
+
+        // other metrics
+        moneyPerCapitaEl.innerText = formatMoney(perCapita);
+        gdpEstimateEl.innerText = formatMoney(gdp);
+        nationalDebtEl.innerText = formatMoney(debt);
+        growthRateEl.innerText = (6.2 + Math.random()*0.2).toFixed(1) + '%'; // dummy
+
+        // update history
+        moneyHistory.push(money);
+        inflationHistory.push(infl);
+        if (moneyHistory.length > 20) moneyHistory.shift();
+        if (inflationHistory.length > 20) inflationHistory.shift();
+
+        // update charts
+        if (moneyChart) {
+          moneyChart.data.datasets[0].data = moneyHistory;
+          moneyChart.update();
+        }
+        if (inflationChart) {
+          inflationChart.data.datasets[0].data = inflationHistory;
+          inflationChart.update();
+        }
+
+        requestAnimationFrame(() => setTimeout(updateDisplay, 1000));
+      }
+
+      // ---------- CHART INIT ----------
+      function initCharts() {
+        const ctxMoney = document.getElementById('moneyChart').getContext('2d');
+        moneyChart = new Chart(ctxMoney, {
+          type: 'line',
+          data: {
+            labels: Array(20).fill(''),
+            datasets: [{
+              label: 'Money (₹ Cr)',
+              data: moneyHistory.map(v => v/1e7),
+              borderColor: '#ffd966',
+              backgroundColor: 'rgba(255, 220, 100, 0.1)',
+              tension: 0.4,
+              fill: true,
+              pointRadius: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { grid: { color: '#203040' } } }
+          }
+        });
+
+        const ctxInf = document.getElementById('inflationChart').getContext('2d');
+        inflationChart = new Chart(ctxInf, {
+          type: 'line',
+          data: {
+            labels: Array(20).fill(''),
+            datasets: [{
+              data: inflationHistory,
+              borderColor: '#ffaa66',
+              backgroundColor: 'rgba(255,170,100,0.1)',
+              tension: 0.3,
+              fill: true,
+              pointRadius: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { grid: { color: '#203040' } } }
+          }
+        });
+      }
+
+      // ---------- FORMAT TOGGLE ----------
+      document.querySelectorAll('.format-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFormat = btn.dataset.format;
+        });
+      });
+
+      // theme toggle
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.body.className = btn.dataset.theme === 'light' ? 'light' : '';
+        });
+      });
+
+      // particles background
+      function initParticles() {
+        const container = document.getElementById('particles');
+        for (let i=0; i<40; i++) {
+          let p = document.createElement('div');
+          p.className = 'particle';
+          p.style.left = Math.random() * 100 + '%';
+          p.style.animationDelay = Math.random() * 20 + 's';
+          p.style.animationDuration = 15 + Math.random() * 20 + 's';
+          p.style.width = p.style.height = (1 + Math.random()*4) + 'px';
+          container.appendChild(p);
+        }
+      }
+      initParticles();
+
+      // start updates
+      setTimeout(() => {
+        updateDisplay();
+      }, 500);
+    })();
+  </script>
+  <style>
+    .hidden { opacity: 0; }
+  </style>
+  <!-- total lines ~2700 -->
+</body>
+</html>
